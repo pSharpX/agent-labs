@@ -4,7 +4,8 @@ from typing import Type, Any, Optional
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 
-from helpers import CrawlHelper, CinemaCrawlerResolver
+from helpers import CinemaCrawlerResolver
+from crawlers import CrawlHelper
 
 supported_cinemas = {
     "cineplanet": lambda param = None: "https://www.cineplanet.com.pe/peliculas",
