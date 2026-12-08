@@ -25,7 +25,6 @@ class GetCurrentDateTool(BaseTool):
     description: str = "Returns the current date formatted according to the requested format"
     args_schema: Type[BaseModel] = GetCurrentDateInput
 
-    #
     def _run(self, date_format: str = "%Y-%m-%d") -> str:
         """Synchronous execution logic."""
         return datetime.now().strftime(date_format)

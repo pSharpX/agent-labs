@@ -93,7 +93,7 @@ class Crawler(Protocol):
 
 class CrawlHelper:
     def __init__(self, run_config: CrawlerRunConfig = None):
-        self.__browser_config = BrowserConfig(headless=True, java_script_enabled=True)
+        self.__browser_config = BrowserConfig(headless=False, java_script_enabled=True)
         if run_config is None:
             self.__run_config = CrawlerRunConfig(
                 markdown_generator=get_markdown_generator(),
@@ -123,41 +123,25 @@ class CrawlHelper:
 class CineplanetCrawlerHelper(CrawlHelper):
     def __init__(self, content_filter: ContentFilter = None, settings: LLMSettings = None):
         js_code = """
-        (async () => {
+        (() => {
             const selector = ".movies-list--view-more-button";
             const maxClicks = 50;
-
+        
             for (let i = 0; i < maxClicks; i++) {
                 const button = document.querySelector(selector);
-
+        
                 if (!button) break;
-
+        
                 const style = window.getComputedStyle(button);
+        
                 const hidden =
                     style.display === "none" ||
                     style.visibility === "hidden" ||
                     button.offsetParent === null;
-
+        
                 if (hidden) break;
-
-                // Capture current content size
-                const previousHeight = document.body.scrollHeight;
-
+        
                 button.click();
-
-                // Wait for React/API response
-                await new Promise(resolve => setTimeout(resolve, 1500));
-
-                // Wait for DOM to actually grow
-                let attempts = 0;
-
-                while (
-                    document.body.scrollHeight <= previousHeight &&
-                    attempts < 10
-                ) {
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                    attempts++;
-                }
             }
         })();
         """
