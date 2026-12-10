@@ -5,5 +5,9 @@ description = "Provide a collection of useful examples of strands harness SDK"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "strands-agents==1.69.0"
+    "strands-agents==1.69.0",
+    "strands-agents[openai]==1.69.0",
+    "strands-agents[anthropic]==1.69.0",
+    "strands-agents[gemini]==1.69.0",
+    "strands-agents[ollama]==1.69.0"
 ]
