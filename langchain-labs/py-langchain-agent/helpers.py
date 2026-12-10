@@ -34,11 +34,6 @@ class WeatherClient:
             return response.json()
         return None
 
-
-def get_rotten_tomatoes_crawler():
-    pass
-
-
 def search_wikipedia(query: str) -> str:
     """Search Wikipedia for information about a topic."""
     response = requests.get(

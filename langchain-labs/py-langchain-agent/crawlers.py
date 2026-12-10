@@ -59,7 +59,7 @@ def get_markdown_generator(content_filter: ContentFilter = None, settings: LLMSe
         content_source="fit_html",
         content_filter=get_content_filter(content_filter, settings),
         options={
-            "ignore_links": True,
+            "ignore_links": False,
             "escape_html": True,
             "body_width": 80
         }
@@ -153,7 +153,7 @@ class CineplanetCrawlerHelper(CrawlHelper):
                 delay_before_return_html=1.5,
                 process_iframes=True,
                 js_code=js_code,
-                page_timeout=120000,
+                page_timeout=10000,
                 scan_full_page=False
             )
         )
@@ -163,33 +163,21 @@ class CinemarkCrawlerHelper(CrawlHelper):
         super().__init__(
             run_config=CrawlerRunConfig(
                 markdown_generator=get_markdown_generator(content_filter, settings),
-                delay_before_return_html=3.0,
+                wait_for="css:.MuiContainer-root",
+                delay_before_return_html=1.5,
                 process_iframes=True,
-                scan_full_page=True
+                page_timeout=10000,
+                scan_full_page=False
             )
         )
 
-def search_reviews_in_rotten_tomatoes(query: str) -> str:
-    url: str = "https://www.rottentomatoes.com/"
-    js_code: str = """
-    (async () => {
-        const selector = ".movies-list--view-more-button";
-        const maxClicks = 50;
-        
-        const button = document.querySelector(selector);
-        button.click();
-    })();
-    """
-
-    crawler = CrawlHelper(
-        run_config=CrawlerRunConfig(
-            markdown_generator=get_markdown_generator(),
-            wait_for="css:#main-page-content",
-            delay_before_return_html=2.5,
-            process_iframes=True,
-            js_code=js_code,
-            scan_full_page=True
-        )
+def get_rotten_tomatoes_search_reviews():
+    return CrawlerRunConfig(
+        flatten_shadow_dom=True,
+        markdown_generator=get_markdown_generator(),
+        wait_for="css:#search-results",
+        delay_before_return_html=2.5,
+        process_iframes=True,
+        scan_full_page=True
     )
-    return crawler.run(url)
 
