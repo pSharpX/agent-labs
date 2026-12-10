@@ -301,7 +301,7 @@ class CineFinderAgent:
             ],
             system_prompt=self.system_prompt,
             middleware=[
-                ToolMonitoringMiddleware()
+                #ToolMonitoringMiddleware()
             ],
             name="cine-finder-agent",
             state_schema=CineFinderState,
