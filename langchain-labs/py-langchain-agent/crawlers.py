@@ -66,8 +66,8 @@ def get_markdown_generator(content_filter: ContentFilter = None, settings: LLMSe
     )
 
 
-class Crawler(Protocol):
-    def run(self, url: str) -> str:
+class CinemaCrawler(Protocol):
+    def run(self, url: str, date: str, location: str, format: str, language: str) -> str:
         """
         Run the crawler in synchronous mode.
 
@@ -79,7 +79,7 @@ class Crawler(Protocol):
         """
         pass
 
-    async def arun(self, url: str) -> str:
+    async def arun(self, url: str, date: str, location: str, format: str, language: str) -> str:
         """
         Run the crawler in asynchronous mode.
 
@@ -120,56 +120,170 @@ class CrawlHelper:
 
             raise ValueError(f"Crawl failed: {result.error_message}")
 
-class CineplanetCrawlerHelper(CrawlHelper):
-    def __init__(self, content_filter: ContentFilter = None, settings: LLMSettings = None):
-        js_code = """
-        (() => {
-            const selector = ".movies-list--view-more-button";
-            const maxClicks = 50;
-        
-            for (let i = 0; i < maxClicks; i++) {
-                const button = document.querySelector(selector);
-        
-                if (!button) break;
-        
-                const style = window.getComputedStyle(button);
-        
-                const hidden =
-                    style.display === "none" ||
-                    style.visibility === "hidden" ||
-                    button.offsetParent === null;
-        
-                if (hidden) break;
-        
-                button.click();
-            }
-        })();
-        """
 
-        super().__init__(
-            run_config=CrawlerRunConfig(
-                markdown_generator=get_markdown_generator(content_filter, settings),
-                wait_for="css:.app",
-                delay_before_return_html=1.5,
-                process_iframes=True,
-                js_code=js_code,
-                page_timeout=10000,
-                scan_full_page=False
-            )
+def _get_all_movies_js_code():
+    js_code = """
+    (() => {
+        const selector = ".movies-list--view-more-button";
+        const maxClicks = 50;
+
+        for (let i = 0; i < maxClicks; i++) {
+            const button = document.querySelector(selector);
+
+            if (!button) break;
+
+            const style = window.getComputedStyle(button);
+
+            const hidden =
+                style.display === "none" ||
+                style.visibility === "hidden" ||
+                button.offsetParent === null;
+
+            if (hidden) break;
+
+            button.click();
+        }
+    })();
+    """
+    return  js_code
+
+def _get_all_movies_by_location_js_code(city: str):
+    collapse_cities = """
+    (() => {
+        const target = "Ciudad";
+        const category = [...document.querySelectorAll(
+            "span.Collapsible__trigger"
+        )].find(span =>
+            span.textContent.trim().includes(target)
+        );
+        category.click()
+    })()
+    """
+
+    select_city = f"""
+    (() => {{
+        const city = "{city}";
+        const checkbox = document.querySelector(
+            `input[type="checkbox"][name="city"][value="${{city}}"]`
+        );
+        checkbox.click()
+    }})()
+    """
+
+    list_films = """
+    (() => {
+        const selector = ".movies-list--view-more-button";
+        const maxClicks = 50;
+
+        for (let i = 0; i < maxClicks; i++) {
+            const button = document.querySelector(selector);
+
+            if (!button) break;
+
+            const style = window.getComputedStyle(button);
+
+            const hidden =
+                style.display === "none" ||
+                style.visibility === "hidden" ||
+                button.offsetParent === null;
+
+            if (hidden) break;
+
+            button.click();
+        }
+    })();
+    """
+    return  [
+        collapse_cities, select_city, list_films
+    ]
+
+class CineplanetCrawlerHelper(CinemaCrawler):
+    def __init__(self, content_filter: ContentFilter = None, settings: LLMSettings = None):
+        self.__content_filter = content_filter
+        self.__settings = settings
+        self.__browser_config = BrowserConfig(headless=False, java_script_enabled=True)
+
+    def _get_crawler_run_config(self, js_code: str, wait_for: str = "css:.app"):
+        return CrawlerRunConfig(
+            markdown_generator=get_markdown_generator(self.__content_filter, self.__settings),
+            wait_for=wait_for,
+            delay_before_return_html=1.5,
+            process_iframes=True,
+            js_code=js_code,
+            page_timeout=10000,
+            scan_full_page=False
         )
 
-class CinemarkCrawlerHelper(CrawlHelper):
+    def run(self, url: str, date: str, location: str, format: str, language: str) -> str:
+        run_config = self._get_crawler_run_config(_get_all_movies_js_code())
+        _url: str = url + "/peliculas"
+        if location:
+            run_config = self._get_crawler_run_config(_get_all_movies_by_location_js_code(location))
+
+        async def __run():
+            async with AsyncWebCrawler(config=self.__browser_config) as crawler:
+                result = await crawler.arun(_url, config=run_config)
+                if result.success:
+                    return result.markdown
+
+                raise ValueError(f"Crawl failed: {result.error_message}")
+
+        return asyncio.run(__run())
+
+    async def arun(self, url: str, date: str, location: str, format: str, language: str) -> str:
+        run_config = self._get_crawler_run_config(_get_all_movies_js_code())
+        _url: str = url + "/peliculas"
+        if location:
+            run_config = self._get_crawler_run_config(_get_all_movies_by_location_js_code(location))
+
+        async with AsyncWebCrawler(config=self.__browser_config) as crawler:
+            result = await crawler.arun(_url, config=run_config)
+            if result.success:
+                return result.markdown
+
+            raise ValueError(f"Crawl failed: {result.error_message}")
+
+class CinemarkCrawlerHelper(CinemaCrawler):
     def __init__(self, content_filter: ContentFilter = None, settings: LLMSettings = None):
-        super().__init__(
-            run_config=CrawlerRunConfig(
-                markdown_generator=get_markdown_generator(content_filter, settings),
-                wait_for="css:.MuiContainer-root",
-                delay_before_return_html=1.5,
-                process_iframes=True,
-                page_timeout=10000,
-                scan_full_page=False
-            )
+        self.__content_filter = content_filter
+        self.__settings = settings
+        self.__browser_config = BrowserConfig(headless=False, java_script_enabled=True)
+
+    def _get_crawler_run_config(self, js_code: str = None, wait_for: str = "css:.MuiContainer-root"):
+        return CrawlerRunConfig(
+            markdown_generator=get_markdown_generator(self.__content_filter, self.__settings),
+            wait_for=wait_for,
+            delay_before_return_html=1.5,
+            js_code=js_code,
+            process_iframes=True,
+            page_timeout=10000,
+            scan_full_page=False
         )
+
+    def run(self, url: str, date: str, location: str, format: str, language: str) -> str:
+        run_config = self._get_crawler_run_config()
+        _url: str = url + f"/elegir-pelicula?date={date}"
+
+        async def __run():
+            async with AsyncWebCrawler(config=self.__browser_config) as crawler:
+                result = await crawler.arun(_url, config=run_config)
+                if result.success:
+                    return result.markdown
+
+                raise ValueError(f"Crawl failed: {result.error_message}")
+
+        return asyncio.run(__run())
+
+    async def arun(self, url: str, date: str, location: str, format: str, language: str) -> str:
+        run_config = self._get_crawler_run_config()
+        _url: str = url + f"/elegir-pelicula?date={date}"
+
+        async with AsyncWebCrawler(config=self.__browser_config) as crawler:
+            result = await crawler.arun(_url, config=run_config)
+            if result.success:
+                return result.markdown
+
+            raise ValueError(f"Crawl failed: {result.error_message}")
 
 def get_rotten_tomatoes_search_reviews():
     return CrawlerRunConfig(

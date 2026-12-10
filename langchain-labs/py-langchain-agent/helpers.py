@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import requests
 from langchain.tools import tool
 
-from crawlers import CineplanetCrawlerHelper, CinemarkCrawlerHelper, Crawler
+from crawlers import CineplanetCrawlerHelper, CinemarkCrawlerHelper, CinemaCrawler
 from settings import BaseToolSettings
 
 
@@ -16,7 +16,7 @@ class CinemaCrawlerResolver:
             "cinemark": CinemarkCrawlerHelper(content_filter="bm25"),
         }
 
-    def resolve(self, crawler: Literal["cineplanet", "cinemark"]) -> Crawler:
+    def resolve(self, crawler: Literal["cineplanet", "cinemark"]) -> CinemaCrawler:
         if crawler not in self.__crawlers:
             raise ValueError(f"Crawler not supported: {crawler}")
 

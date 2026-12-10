@@ -8,8 +8,8 @@ from helpers import CinemaCrawlerResolver
 from crawlers import CrawlHelper
 
 supported_cinemas = {
-    "cineplanet": lambda param = None: "https://www.cineplanet.com.pe/peliculas",
-    "cinemark": lambda param=datetime.now().strftime("%Y-%m-%d"): f"https://www.cinemark-peru.com/elegir-pelicula?date={param}",
+    "cineplanet": "https://www.cineplanet.com.pe",
+    "cinemark": "https://www.cinemark-peru.com",
 }
 
 def validate_cinema(cinema: str) -> None:
@@ -40,6 +40,18 @@ class SearchCinemaInfoInput(BaseModel):
         default=None,
         description="Optional date to search for cinema information, especially movie availability and showtimes. Format: %Y-%m-%d (e.g., 2026-09-02)."
     )
+    location: Optional[str] = Field(
+        default=None,
+        description="Optional location to search for cinema information, especially movie availability per location."
+    )
+    format: Optional[str] = Field(
+        default=None,
+        description="Optional format to search for movies information, especially movie format availability."
+    )
+    language: Optional[str] = Field(
+        default=None,
+        description="Optional language to search for movies information, especially movie language availability."
+    )
 
 class SearchCinemaInfoTool(BaseTool):
     name: str = "search_cinema_info"
@@ -49,8 +61,8 @@ class SearchCinemaInfoTool(BaseTool):
         "availability, showtimes, cinema locations, prices, and other "
         "cinema-related information. Provide a date when the user asks about "
         "movies or showtimes for a specific day. The date must use the "
-        "YYYY-MM-DD format. Returns the relevant extracted content in clean "
-        "Markdown format."
+        "YYYY-MM-DD format. Provide location when the user ask for movies availability in specifics locations. "
+        "Returns the relevant extracted content in clean Markdown format."
     )
     args_schema: Type[BaseModel] = SearchCinemaInfoInput
 
@@ -58,19 +70,19 @@ class SearchCinemaInfoTool(BaseTool):
         super().__init__(**kwargs)
         self.__crawler = CinemaCrawlerResolver()
 
-    def _run(self, cinema: str, date: str) -> str:
+    def _run(self, cinema: str, date: str, location: str, format: str, language: str) -> str:
         """Synchronous execution logic."""
         validate_cinema(cinema)
 
-        url = supported_cinemas[cinema](date)
-        return self.__crawler.resolve(cinema).run(url)
+        url = supported_cinemas[cinema]
+        return self.__crawler.resolve(cinema).run(url, date, location, format, language)
 
-    async def _arun(self, cinema: str, date: str) -> str:
+    async def _arun(self, cinema: str, date: str, location: str, format: str, language: str) -> str:
         """Asynchronous execution logic (optional)."""
         validate_cinema(cinema)
 
-        url = supported_cinemas[cinema](date)
-        return self.__crawler.resolve(cinema).arun(url)
+        url = supported_cinemas[cinema]
+        return self.__crawler.resolve(cinema).arun(url, date, location, format, language)
 
 
 class SearchFilmReviewInput(BaseModel):
