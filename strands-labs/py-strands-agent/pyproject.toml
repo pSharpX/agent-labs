@@ -9,5 +9,7 @@ dependencies = [
     "strands-agents[openai]==1.69.0",
     "strands-agents[anthropic]==1.69.0",
     "strands-agents[gemini]==1.69.0",
-    "strands-agents[ollama]==1.69.0"
+    "strands-agents[ollama]==1.69.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4"
 ]
