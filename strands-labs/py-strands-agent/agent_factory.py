@@ -16,7 +16,12 @@ class ProviderResolver:
                 max_tokens=config.max_tokens,
                 params={
                     'temperature': config.temperature
-                }
+                },
+                client_args={
+                    "default_headers": {
+                        "anthropic-version": "2023-06-01"
+                    }
+                },
             )
         elif self.model_provider is ModelProvider.OLLAMA:
             return OllamaModel(
