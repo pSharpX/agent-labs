@@ -11,5 +11,7 @@ dependencies = [
     "strands-agents[gemini]==1.69.0",
     "strands-agents[ollama]==1.69.0",
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.4"
+    "pydantic-settings==2.16.4",
+    "rich>=15.0.0",
+    "sympy>=1.14.0",
 ]
