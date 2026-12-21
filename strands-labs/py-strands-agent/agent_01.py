@@ -2,13 +2,16 @@ import asyncio
 
 from rich import print
 from strands import Agent
-from tools import current_time, calculator
+from src.tools import current_time, calculator
 
 from agent_factory import ProviderResolver
 from settings import BaseModelSettings, ModelProvider
 
 
 class GenericAgent:
+    """
+    Provides a unified Strands agent interface supporting multiple LLM providers.
+    """
     def __init__(self, settings: BaseModelSettings):
         self._settings = settings
         self._provider_resolver = ProviderResolver(ModelProvider(self._settings.provider))

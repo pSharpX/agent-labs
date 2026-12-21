@@ -7,7 +7,7 @@ class ModelProvider(str, Enum):
     ANTHROPIC = "anthropic"
     OLLAMA = "ollama"
     GEMINI = "google_genai"
-    GOOGLE_VERTEX = "google_vertex"
+    BEDROCK = "amazon_bedrock"
 
 class BaseModelSettings(BaseSettings, case_sensitive=False):
     model_config = SettingsConfigDict(env_prefix="model_", env_file=".env", env_file_encoding="utf-8", extra="allow")

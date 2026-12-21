@@ -1,7 +1,19 @@
 from datetime import datetime, timezone
 from strands import tool
 
+import os
+import serpapi
 import sympy as sp
+
+client = serpapi.Client(api_key=os.environ["SERPAPI_API_KEY"])
+
+
+@tool
+def search(query: str, k: int=3) -> list[str]:
+    """Search the web for information about a topic."""
+    res = client.search(q=query, engine="google", hl="en", gl="us")
+    results = res["organic_results"] if len(res["organic_results"]) <= k else res["organic_results"][:k]
+    return [ item["link"] for item in results]
 
 @tool
 def current_time() -> str:

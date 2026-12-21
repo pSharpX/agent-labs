@@ -10,4 +10,4 @@ install:
 	uv pip install -r pyproject.toml
 
 run:
-	uv run agents.py
+	uv run agent_02.py
