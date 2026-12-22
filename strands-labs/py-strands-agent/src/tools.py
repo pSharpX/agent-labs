@@ -6,7 +6,7 @@ import serpapi
 import sympy as sp
 
 client = serpapi.Client(api_key=os.environ["SERPAPI_API_KEY"])
-top_k = os.environ["SERPAPI_TOP_K"]
+top_k = int(os.environ["SERPAPI_TOP_K"])
 
 
 @tool
