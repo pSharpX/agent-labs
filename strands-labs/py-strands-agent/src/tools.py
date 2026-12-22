@@ -6,10 +6,11 @@ import serpapi
 import sympy as sp
 
 client = serpapi.Client(api_key=os.environ["SERPAPI_API_KEY"])
+top_k = os.environ["SERPAPI_TOP_K"]
 
 
 @tool
-def search(query: str, k: int=3) -> list[str]:
+def search(query: str, k: int=top_k) -> list[str]:
     """Search the web for information about a topic."""
     res = client.search(q=query, engine="google", hl="en", gl="us")
     results = res["organic_results"] if len(res["organic_results"]) <= k else res["organic_results"][:k]
