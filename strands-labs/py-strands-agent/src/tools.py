@@ -11,7 +11,15 @@ top_k = int(os.environ["SERPAPI_TOP_K"])
 
 @tool
 def search(query: str, k: int=top_k) -> list[str]:
-    """Search the web for information about a topic."""
+    """Search the web and return URLs from the most relevant organic results.
+
+    Args:
+        query: Search query used to retrieve relevant web pages.
+        k: Maximum number of result URLs to return.
+
+    Returns:
+        A list of URLs corresponding to organic search results.
+    """
     res = client.search(q=query, engine="google", hl="en", gl="us")
     results = res["organic_results"] if len(res["organic_results"]) <= k else res["organic_results"][:k]
     return [ item["link"] for item in results]
