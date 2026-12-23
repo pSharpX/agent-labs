@@ -6,6 +6,7 @@ from src.tools import current_time, calculator
 
 from agent_factory import ProviderResolver
 from settings import BaseModelSettings, ModelProvider
+from src.tools import search
 
 
 class GenericAgent:
@@ -25,7 +26,7 @@ class GenericAgent:
             # Tools
             - `current_date`: Use this tool to get current date and time
             - `calculator`: Use this tool to compute mathematical expressions 
-            - `search`: Use this tool to search on the internet for accurate and factual information
+            - `search`: Use this tool to search the internet for accurate and factual information
             
             # Instructions
             - Think through the problem step by step before answering. Analyze the query and verify your reasoning.
@@ -37,6 +38,7 @@ class GenericAgent:
             tools=[
                 current_time,
                 calculator,
+                search,
             ],
             load_tools_from_directory=False,
         )

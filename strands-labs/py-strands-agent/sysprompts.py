@@ -1,6 +1,6 @@
 from config import jinja_env
 
-def load_tourist_advisor_prompt(response_schema) -> str:
+def load_tourist_advisor_prompt(response_schema = None) -> str:
     template = jinja_env.get_template("/tourist_advisor.j2")
     rendered_prompt = template.render(
         response_schema=response_schema,
@@ -12,4 +12,9 @@ def load_tourist_advisor_discovery_prompt(response_schema) -> str:
     rendered_prompt = template.render(
         response_schema=response_schema,
     )
+    return rendered_prompt
+
+def load_code_generator_prompt() -> str:
+    template = jinja_env.get_template("/code_generator.j2")
+    rendered_prompt = template.render()
     return rendered_prompt
