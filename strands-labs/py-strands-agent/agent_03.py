@@ -9,6 +9,7 @@ from agent_factory import ProviderResolver
 from settings import BaseModelSettings, ModelProvider
 from src.tools import current_time
 from sysprompts import load_code_generator_prompt
+from utils import display_code, adisplay_markdown
 
 
 class StreamBasedAgent(AbstractAgent):
@@ -44,8 +45,7 @@ class StreamBasedAgent(AbstractAgent):
             question = input()
             if question == "c":
                 break
-            async for answer_chunk in self._chat(question):
-                print(answer_chunk, end="", flush=True)
+            await adisplay_markdown(self._chat(question))
             print()
 
 

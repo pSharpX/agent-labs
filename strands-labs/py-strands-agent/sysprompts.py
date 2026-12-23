@@ -15,6 +15,6 @@ def load_tourist_advisor_discovery_prompt(response_schema) -> str:
     return rendered_prompt
 
 def load_code_generator_prompt() -> str:
-    template = jinja_env.get_template("/code_generator.j2")
+    template = jinja_env.get_template("/code_generator_v2.j2")
     rendered_prompt = template.render()
     return rendered_prompt
