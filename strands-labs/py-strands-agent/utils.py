@@ -1,14 +1,15 @@
+from pathlib import Path
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.live import Live
 from rich.markdown import Markdown
 from strands import Agent
-from textual import work
+from textual import work, on
 from textual.app import App, ComposeResult
-from textual.containers import VerticalScroll
-from textual.widgets import Footer, Header, Input, Static
-
+from textual.containers import VerticalScroll, Horizontal, Vertical
+from textual.widgets import Footer, Header, Input, Static, DirectoryTree, Button
 
 console = Console()
 
@@ -42,6 +43,33 @@ async def adisplay_markdown(chunks) -> None:
             live.update(Markdown(response), refresh=True)
 
 
+IMAGE_FORMATS = {
+    ".png": "png",
+    ".jpg": "jpeg",
+    ".jpeg": "jpeg",
+    ".gif": "gif",
+    ".webp": "webp",
+}
+
+TEXT_EXTENSIONS = {
+    ".txt",
+    ".md",
+    ".py",
+    ".js",
+    ".ts",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".csv",
+    ".log",
+    ".html",
+    ".css",
+    ".sh",
+}
+
+MAX_TEXT_BYTES = 200_000
+
 class ChatMessage(Static):
     """A single message bubble in the conversation history."""
 
@@ -50,10 +78,36 @@ class ChatMessage(Static):
         self.add_class(f"msg-{role.lower()}")
 
 class ChatApp(App):
-    """A dialog-based terminal chat app powered by an Agent."""
+    """Dialog-based terminal chat app with DirectoryTree file upload & multimodal Strands Agent."""
 
     CSS = """
     Screen {
+        layout: vertical;
+    }
+
+    #main-body {
+        height: 1fr;
+        margin: 1 2 0 2;
+    }
+
+    #sidebar {
+        width: 34;
+        border: round $secondary;
+        padding: 0 1;
+        margin-right: 1;
+    }
+
+    #sidebar-title {
+        text-style: bold;
+        padding: 1 0;
+    }
+
+    #file-tree {
+        height: 1fr;
+    }
+
+    #chat-pane {
+        width: 1fr;
         layout: vertical;
     }
 
@@ -61,7 +115,6 @@ class ChatApp(App):
         height: 1fr;
         padding: 1 2;
         border: round $accent;
-        margin: 1 2 0 2;
     }
 
     ChatMessage {
@@ -87,31 +140,84 @@ class ChatApp(App):
         text-style: italic;
     }
 
-    #prompt-input {
-        dock: bottom;
+    #attachment-bar {
+        height: auto;
+        padding: 0 1;
+        margin-top: 1;
+        layout: horizontal;
+        align-vertical: middle;
+    }
+
+    #attachment-label {
+        width: 1fr;
+        color: $warning;
+    }
+
+    #input-row {
+        height: auto;
         margin: 1 2;
+        layout: horizontal;
+    }
+
+    #prompt-input {
+        width: 1fr;
     }
     """
 
     BINDINGS = [
         ("ctrl+c", "quit", "Quit"),
         ("ctrl+l", "clear_chat", "Clear History"),
+        ("ctrl+x", "clear_attachment", "Detach File"),
     ]
 
-    def __init__(self, agent: Agent) -> None:
+    def __init__(self, agent: Agent, root_dir: str = ".") -> None:
         super().__init__()
+        self.root_dir = Path(root_dir).resolve()
+        self.attached_file: Path | None = None
         # Strands Agent maintains conversation history automatically across calls.
         self.agent = agent
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
-        yield VerticalScroll(id="chat-history")
-        yield Input(placeholder="Type a message and press Enter...", id="prompt-input")
+        with Horizontal(id="main-body"):
+            with Vertical(id="sidebar"):
+                yield Static("Files (click to attach)", id="sidebar-title")
+                yield DirectoryTree(self.root_dir, id="file-tree")
+            with Vertical(id="chat-pane"):
+                yield VerticalScroll(id="chat-history")
+                with Horizontal(id="attachment-bar"):
+                    yield Static("Attached: none", id="attachment-label")
+                    yield Button("Detach", id="detach-btn", variant="warning")
+        with Horizontal(id="input-row"):
+            yield Input(
+                placeholder="Type a message (optional if image attached) and press Enter...",
+                id="prompt-input",
+            )
         yield Footer()
 
     def on_mount(self) -> None:
         self.add_message("System", "Strands Agent ready. Type a message to start.")
         self.query_one("#prompt-input", Input).focus()
+
+    @on(DirectoryTree.FileSelected)
+    def on_file_selected(self, event: DirectoryTree.FileSelected) -> None:
+        path = event.path.resolve()
+        if not path.is_file():
+            return
+        self.attached_file = path
+        self.query_one("#attachment-label", Static).update(f"Attached: {path.name}")
+        self.add_message("System", f"Attached file: [cyan]{path}[/cyan]")
+
+    @on(Button.Pressed, "#detach-btn")
+    def on_detach_pressed(self) -> None:
+        self.action_clear_attachment()
+
+    def action_clear_attachment(self) -> None:
+        if self.attached_file is not None:
+            name = self.attached_file.name
+            self.attached_file = None
+            self.query_one("#attachment-label", Static).update("Attached: none")
+            self.add_message("System", f"Detached {name}.")
 
     def add_message(self, role: str, content: str) -> ChatMessage:
         history = self.query_one("#chat-history", VerticalScroll)
@@ -120,26 +226,74 @@ class ChatApp(App):
         msg.scroll_visible()
         return msg
 
+    def _build_content_blocks(self, user_text: str, file_path: Path | None) -> list[dict]:
+        blocks: list[dict] = []
+        prompt_text = user_text or "Describe the attached file."
+
+        if file_path is not None:
+            ext = file_path.suffix.lower()
+            if ext in IMAGE_FORMATS:
+                image_bytes = file_path.read_bytes()
+                blocks.append({"text": prompt_text})
+                blocks.append(
+                    {
+                        "image": {
+                            "format": IMAGE_FORMATS[ext],
+                            "source": {"bytes": image_bytes},
+                        }
+                    }
+                )
+                return blocks
+
+            if ext in TEXT_EXTENSIONS:
+                raw = file_path.read_bytes()
+                if len(raw) > MAX_TEXT_BYTES:
+                    raise ValueError(
+                        f"{file_path.name} exceeds {MAX_TEXT_BYTES} bytes."
+                    )
+                text_content = raw.decode("utf-8", errors="replace")
+                combined = (
+                    f"{prompt_text}\n\n"
+                    f"--- Attached file: {file_path.name} ---\n{text_content}"
+                )
+                blocks.append({"text": combined})
+                return blocks
+
+            raise ValueError(
+                f"Unsupported file type '{ext}'. Use an image "
+                f"({', '.join(IMAGE_FORMATS)}) or text/code file."
+            )
+
+        blocks.append({"text": prompt_text})
+        return blocks
+
     async def on_input_submitted(self, event: Input.Submitted) -> None:
         user_text = event.value.strip()
-        if not user_text:
+        file_path = self.attached_file
+        if not user_text and file_path is None:
             return
 
         input_widget = self.query_one("#prompt-input", Input)
         input_widget.value = ""
         input_widget.disabled = True
 
-        self.add_message("User", user_text)
-        pending = self.add_message("Assistant", "Thinking...")
+        display_text = user_text or "(image/file prompt)"
+        if file_path is not None:
+            display_text = f"{display_text} [dim]\\[{file_path.name}][/dim]"
+        self.add_message("User", display_text)
 
-        self.run_agent(user_text, pending)
+        # Clear attachment after queuing the turn so subsequent turns stay clean.
+        self.attached_file = None
+        self.query_one("#attachment-label", Static).update("Attached: none")
+
+        pending = self.add_message("Assistant", "Thinking...")
+        self.run_agent(user_text, file_path, pending)
 
     @work(thread=True)
-    def run_agent(self, user_text: str, pending_widget: ChatMessage) -> None:
+    def run_agent(self, user_text: str, file_path: Path | None, pending_widget: ChatMessage) -> None:
         try:
-            # Calling self.agent(user_text) appends both the user turn and
-            # assistant reply to self.agent.messages automatically.
-            result = self.agent(user_text)
+            content_blocks = self._build_content_blocks(user_text, file_path)
+            result = self.agent(content_blocks)
             reply = str(result)
         except Exception as exc:
             reply = f"[red]Error: {exc}[/red]"
@@ -159,5 +313,7 @@ class ChatApp(App):
         history = self.query_one("#chat-history", VerticalScroll)
         history.remove_children()
         self.agent.messages.clear()
+        self.attached_file = None
+        self.query_one("#attachment-label", Static).update("Attached: none")
         self.add_message("System", "Conversation history cleared.")
 
