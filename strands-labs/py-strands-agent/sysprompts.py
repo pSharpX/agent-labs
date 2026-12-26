@@ -18,3 +18,8 @@ def load_code_generator_prompt() -> str:
     template = jinja_env.get_template("/code_generator_v2.j2")
     rendered_prompt = template.render()
     return rendered_prompt
+
+def load_invoice_extractor_prompt() -> str:
+    template = jinja_env.get_template("/invoice_extractor.j2")
+    rendered_prompt = template.render()
+    return rendered_prompt

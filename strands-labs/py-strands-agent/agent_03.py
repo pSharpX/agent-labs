@@ -9,7 +9,7 @@ from agent_factory import ProviderResolver
 from settings import BaseModelSettings, ModelProvider
 from src.tools import current_time
 from sysprompts import load_code_generator_prompt
-from utils import display_code, adisplay_markdown
+from utils import adisplay_markdown
 
 
 class StreamBasedAgent(AbstractAgent):
