@@ -7,7 +7,7 @@ from agent_factory import ProviderResolver
 from settings import BaseModelSettings, ModelProvider
 from src.tools import current_time
 from sysprompts import load_invoice_extractor_prompt
-from utils import ChatApp
+from src.ui.chat_app import ChatApp
 
 
 class MultiModalBasedAgent(AbstractAgent):
