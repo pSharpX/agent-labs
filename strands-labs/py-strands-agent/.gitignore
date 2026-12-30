@@ -178,3 +178,6 @@ cython_debug/
 *.xlsx
 *.faiss
 *.pkl
+
+/assets/*
+/sessions/*

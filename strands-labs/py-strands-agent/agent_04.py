@@ -12,7 +12,7 @@ from src.ui.chat_app import ChatApp
 
 class MultiModalBasedAgent(AbstractAgent):
     """
-    Provides a Strands agent with support for Multi-Modal inputs/outputs.
+    Provides a Strands agent with support for Multi-Modal inputs.
     """
     def __init__(self, settings: BaseModelSettings):
         self._settings = settings

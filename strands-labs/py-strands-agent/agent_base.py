@@ -11,10 +11,10 @@ class AbstractAgent:
     """
     def __init__(self, settings: BaseModelSettings, model, agent: Agent):
         init_langfuse_client()
-        self._settings = settings
+        self._model_settings = settings
         self._model = model
         self._agent: Agent = agent
-        if self._settings.verbose:
+        if self._model_settings.verbose:
             print(f"ModelInfo => {self._model.model_info}")
             print(f"ContextWindowLimit => {self._model.context_window_limit}")
             print(f"ModelConfig => {self._model.get_config()}")
