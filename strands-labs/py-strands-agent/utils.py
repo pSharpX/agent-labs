@@ -26,6 +26,10 @@ def display_code(code: str) -> None:
         )
     )
 
+def display_markdown(content: str) -> None:
+    """Display Markdown code with syntax highlighting."""
+    console.print(Markdown(content))
+
 async def adisplay_markdown(chunks) -> None:
     """Display Python code with syntax highlighting."""
 

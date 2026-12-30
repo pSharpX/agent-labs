@@ -1,6 +1,5 @@
 import asyncio
 
-from rich import print
 from strands import Agent
 from strands.agent import AgentResult
 from strands.session import SnapshotSessionManager
@@ -12,6 +11,7 @@ from settings import BaseModelSettings, ModelProvider, StorageProvider, StorageS
 from src.tools import current_time
 from storage_factory import StorageResolver
 from sysprompts import load_english_tutor_prompt
+from utils import display_markdown
 
 
 class PersistentSessionBackedAgent(AbstractAgent):
@@ -45,21 +45,23 @@ class PersistentSessionBackedAgent(AbstractAgent):
             load_tools_from_directory=True,
             storage=self._storage,
             session_manager=self._session,
+            callback_handler=None,
         )
         super().__init__(self._model_settings, self._model, self._agent)
 
-    async def _chat(self, query: str):
+    async def _chat(self, query: str) -> AgentResult:
         result: AgentResult = await self._agent.invoke_async(prompt=query)
         return result
 
     async def initialize(self):
-        print("Ask your question: ")
+        display_markdown("## Ask your question: ")
         while True:
             question = input()
             if question == "c":
                 break
-            answer = await self._chat(question)
-            print(answer)
+            answer: AgentResult = await self._chat(question)
+            content = answer.message.get("content", [])
+            display_markdown(content[-1].get("text", ""))
 
 
 current_session_id = "local-test-session-id"
