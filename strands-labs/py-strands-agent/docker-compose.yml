@@ -2,7 +2,7 @@
 services:
   mongodb:
     image: mongo:8.0
-    profiles: [storage_mongo]
+    profiles: [storage_mongodb]
     container_name: local-mongodb
     restart: unless-stopped
     ports:
@@ -11,6 +11,7 @@ services:
       MONGO_INITDB_ROOT_USERNAME: ${DB_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${DB_PASS}
       MONGO_INITDB_DATABASE: ${STORAGE_DATABASE}
+      STORAGE_COLLECTION: ${STORAGE_COLLECTION:-agent_session}
     volumes:
       - mongodb_data:/data/db
       - ./init/mongodb/01-init.js:/docker-entrypoint-initdb.d/01-init.js:ro

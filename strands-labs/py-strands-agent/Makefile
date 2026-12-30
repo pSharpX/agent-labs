@@ -1,7 +1,7 @@
 -include .env
 export
 
-COMPOSE_PROFILES=storage_dynamodb
+COMPOSE_PROFILES=storage_mongodb
 
 
 initialize:

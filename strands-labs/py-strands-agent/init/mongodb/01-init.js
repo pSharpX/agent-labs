@@ -1,15 +1,15 @@
 
-const database = db.getSiblingDB("app_db");
+const databaseName = process.env.MONGO_INITDB_DATABASE;
+const collectionName = process.env.STORAGE_TABLE;
 
-if (!database.getCollectionNames().includes("agent_session")) {
-    database.createCollection("agent_session");
+if (!databaseName || !collectionName) {
+    throw new Error("MONGO_INITDB_DATABASE and STORAGE_TABLE must be set");
 }
 
-database.agent_session.createIndex(
-    { email: 1 },
-    { unique: true }
-);
+const database = db.getSiblingDB(databaseName);
 
-print("MongoDB initialization completed.");
-print("Database: app_db");
-print("Collection: users");
+if (!database.getCollectionNames().includes(collectionName)) {
+    database.createCollection(collectionName);
+}
+
+print(`MongoDB initialized: ${databaseName}.${collectionName}`);
