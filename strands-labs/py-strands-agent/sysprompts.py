@@ -23,3 +23,8 @@ def load_invoice_extractor_prompt() -> str:
     template = jinja_env.get_template("/invoice_extractor.j2")
     rendered_prompt = template.render()
     return rendered_prompt
+
+def load_english_tutor_prompt() -> str:
+    template = jinja_env.get_template("/english_tutor.j2")
+    rendered_prompt = template.render()
+    return rendered_prompt
