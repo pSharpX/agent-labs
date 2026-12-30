@@ -1,6 +1,18 @@
 -include .env
 export
 
+COMPOSE_PROFILES=storage_dynamodb
+
+
+initialize:
+	docker compose up
+start:
+	docker compose start
+down:
+	docker compose down
+destroy:
+	docker compose down -v
+
 test:
 	pytest
 

@@ -1,0 +1,86 @@
+
+services:
+  mongodb:
+    image: mongo:8.0
+    profiles: [storage_mongo]
+    container_name: local-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASS}
+      MONGO_INITDB_DATABASE: ${STORAGE_DATABASE}
+    volumes:
+      - mongodb_data:/data/db
+      - ./init/mongodb/01-init.js:/docker-entrypoint-initdb.d/01-init.js:ro
+
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    profiles: [storage_dynamodb]
+    container_name: local-dynamodb
+    user: root
+    restart: unless-stopped
+    command: "-jar DynamoDBLocal.jar -sharedDb -dbPath ./data"
+    working_dir: /home/dynamodblocal
+    ports:
+      - "8000:8000"
+    volumes:
+      - dynamodb_data:/home/dynamodblocal/data
+
+  dynamodb-init:
+    image: amazon/aws-cli:latest
+    profiles: [storage_dynamodb]
+    container_name: local-dynamodb-init
+    depends_on:
+      dynamodb:
+        condition: service_started
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION}
+      STORAGE_COLLECTION: ${STORAGE_COLLECTION:-agent_session}
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+    volumes:
+      - ./init/dynamodb/init.sh:/scripts/init.sh:ro
+    entrypoint: [ "/bin/sh", "/scripts/init.sh" ]
+    restart: "no"
+
+  redis:
+    image: redis:8-alpine
+    profiles: [storage_redis]
+    container_name: local-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  localstack:
+    image: localstack/localstack:latest
+    profiles: [storage_s3]
+    container_name: local-localstack
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3
+      DEBUG: "0"
+      PERSISTENCE: "1"
+      STORAGE_BUCKET_NAME: ${STORAGE_BUCKET_NAME:-local-dev-bucket}
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - ./init/s3/init.sh:/etc/localstack/init/ready.d/init.sh:ro
+
+volumes:
+  mongodb_data:
+  dynamodb_data:
+  redis_data:
+  localstack_data:
