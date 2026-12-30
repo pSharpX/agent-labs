@@ -1,0 +1,109 @@
+databaseChangeLog:
+  - property:
+      name: json.type
+      value: json
+      dbms: mysql, postgresql
+  - property:
+      name: json.type
+      value: clob
+      dbms: oracle, h2, mssql
+  - changeSet:
+      id: enable-pgvector
+      author: christian.rivera
+      changes:
+        - sql:
+            sql: CREATE EXTENSION IF NOT EXISTS vector;
+  - changeSet:
+      id: enable-pgcrypto
+      author: christian.rivera
+      changes:
+        - sql:
+            sql: CREATE EXTENSION IF NOT EXISTS pgcrypto;
+  - changeSet:
+      id: 001-initial-schema
+      author: christian.rivera
+      comment: Create initial tables for chat and messages
+      changes:
+        # --- Chats Table ---
+        - createTable:
+            tableName: chats
+            columns:
+              - column:
+                  name: chat_id
+                  type: varchar(255)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: data
+                  type: jsonb
+                  constraints:
+                    nullable: false
+              - column:
+                  name: run_state
+                  type: varchar(50)
+                  defaultValue: 'idle'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: chats
+            indexName: ix_chats_owner
+            columns:
+              - column:
+                  name: owner_id
+
+        # --- Messages Table ---
+        - createTable:
+            tableName: messages
+            columns:
+              - column:
+                  name: id
+                  type: int
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: chat_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: kind
+                  type: varchar(50)
+                  defaultValue: 'chat'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: messages
+            indexName: ix_messages_pid
+            columns:
+              - column:
+                  name: chat_id

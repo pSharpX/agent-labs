@@ -16,4 +16,9 @@ dependencies = [
     "textual>=8.2.8",
     "strands-dynamodb-storage>=0.3.0",
     "strands-mongodb[storage]==1.0.0",
+    "psycopg[binary,pool]>=3.3.11",
+    "sqlalchemy==2.1.10",
+    "fastapi>=0.170.8",
+    "uvicorn[standard]>=0.58",
+    "contextvars==2.4",
 ]

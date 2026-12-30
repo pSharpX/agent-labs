@@ -1,5 +1,44 @@
 
 services:
+  pgvector:
+    image: pgvector/pgvector:pg16
+    profiles: [storage_mongodb, storage_dynamodb, storage_s3]
+    container_name: local-pgvector
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5443:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  liquibase:
+    container_name: local-pgvector-init
+    profiles: [storage_mongodb, storage_dynamodb, storage_s3]
+    build:
+      context: ./liquibase
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    volumes:
+      - ${PWD}/db/changelog/:/liquibase/changelog
+    command: >
+      --changeLogFile=./db.changelog-1.0.yaml
+      --url=jdbc:postgresql://pgvector:5432/${DB_NAME}
+      --driver=org.postgresql.Driver
+      --classpath=/liquibase/changelog
+      --username=${DB_USER}
+      --password=${DB_PASS}
+      update
+
   mongodb:
     image: mongo:8.0
     profiles: [storage_mongodb]
@@ -85,3 +124,4 @@ volumes:
   dynamodb_data:
   redis_data:
   localstack_data:
+  pgvector_data:
